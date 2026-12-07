@@ -87,8 +87,8 @@ final class QuotaRulesTests: XCTestCase {
 
 final class DynamicSettingsTests: XCTestCase {
     func testCustomIconDefaultsAndPersistence() throws {
-        var config = ProviderConfig(provider: .custom, name: "讯飞")
-        XCTAssertEqual(config.iconSymbol, "讯")
+        var config = ProviderConfig(provider: .custom, name: "自定义额度")
+        XCTAssertEqual(config.iconSymbol, "自")
         config.customName = "alpha"
         XCTAssertEqual(config.iconSymbol, "A")
         config.customName = "123"
@@ -116,10 +116,17 @@ final class DynamicSettingsTests: XCTestCase {
         XCTAssertEqual(settings.compactProviders.count, 2)
         settings.add(ProviderConfig(provider: .opencodeGo))
         XCTAssertEqual(settings.compactProviders.count, 2)
+        settings.add(ProviderConfig(provider: .commandCode))
+        XCTAssertEqual(settings.providers.count, 4)
         settings.add(ProviderConfig(provider: .codex))
+        XCTAssertEqual(settings.providers.count, 4)
+        let codexID = try XCTUnwrap(settings.providers.first { $0.provider == .codex }?.id)
+        settings.remove(codexID)
         XCTAssertEqual(settings.providers.count, 3)
-        settings.remove(settings.providers[0].id)
-        XCTAssertEqual(settings.providers[0].provider, .codex)
+        XCTAssertFalse(settings.providers.contains { $0.provider == .codex })
+        settings.add(ProviderConfig(provider: .codex))
+        XCTAssertEqual(settings.providers.count, 4)
+        XCTAssertEqual(settings.providers.last?.provider, .codex)
         for index in settings.providers.indices { settings.providers[index].showInCompact = false }
         let another = ProviderConfig(provider: .deepSeek)
         settings.add(another)
@@ -152,16 +159,32 @@ final class DynamicSettingsTests: XCTestCase {
         XCTAssertEqual(reloaded.providers[1].remark, "新的备注")
     }
 
-    @MainActor func testLegacySparkConfigurationIsPreserved() {
+    @MainActor func testDeletingLastProviderIsBlocked() {
         let name = "AIQuotaIslandTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: name)!
         defer { defaults.removePersistentDomain(forName: name) }
-        defaults.set(Data(#"[{"id":"spark","displayName":"讯飞星火 X2.6","isVisible":true,"showInCompact":false}]"#.utf8), forKey: "providerConfigs")
         let settings = AppSettings(defaults: defaults)
-        let spark = settings.providers.first { $0.provider == .spark }
-        XCTAssertNotNil(spark)
-        XCTAssertEqual(spark?.remark, "")
-        XCTAssertEqual(spark?.isLegacy, true)
+        settings.remove(settings.providers[0].id)
+        XCTAssertEqual(settings.providers.map(\.provider), [.codex])
+    }
+
+    @MainActor func testSavedProvidersWithoutChatGPTAreNotRepaired() throws {
+        let name = "AIQuotaIslandTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let expected = [ProviderConfig(provider: .deepSeek), ProviderConfig(provider: .commandCode)]
+        defaults.set(try JSONEncoder().encode(expected), forKey: "providerConfigs")
+        let settings = AppSettings(defaults: defaults)
+        XCTAssertEqual(settings.providers, expected)
+        XCTAssertFalse(settings.providers.contains { $0.provider == .codex })
+    }
+
+    func testCommandCodeKeepsItsMultiWindowTemplate() throws {
+        var config = ProviderConfig(provider: .commandCode)
+        config.template = .single
+        let restored = try JSONDecoder().decode(ProviderConfig.self, from: JSONEncoder().encode(config))
+        XCTAssertEqual(restored.template, .multi)
+        XCTAssertEqual(restored.provider.availableTemplates, [.multi])
     }
 
     @MainActor func testRemovedProviderDoesNotResetOtherSavedInstances() throws {

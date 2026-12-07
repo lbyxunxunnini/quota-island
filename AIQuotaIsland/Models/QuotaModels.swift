@@ -3,7 +3,7 @@ import Foundation
 enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable {
     case codex
     case opencodeGo
-    case spark
+    case commandCode
     case deepSeek, kimi, glm, miniMax, openRouter, stepFun, custom
 
     var id: String { rawValue }
@@ -12,7 +12,7 @@ enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .codex: "ChatGPT"
         case .opencodeGo: "OpenCode Go"
-        case .spark: "讯飞-x2.6"
+        case .commandCode: "Command Code"
         case .deepSeek: "DeepSeek"
         case .kimi: "Kimi"
         case .glm: "智谱GLM"
@@ -27,7 +27,7 @@ enum ProviderID: String, CaseIterable, Codable, Sendable, Identifiable {
         switch self {
         case .codex: "G"
         case .opencodeGo: "O"
-        case .spark: "讯"
+        case .commandCode: "C"
         case .deepSeek: "D"
         case .kimi: "K"
         case .glm: "智"
@@ -84,6 +84,7 @@ struct QuotaSnapshot: Sendable {
     var balance: BalanceQuota? = nil
     var planName: String? = nil
     var extra: String? = nil
+    var monthlyResetAt: Date? = nil
 
     var ringWindow: QuotaWindow? {
         windows.min { ($0.durationSeconds ?? .max) < ($1.durationSeconds ?? .max) }
@@ -98,6 +99,10 @@ struct QuotaSnapshot: Sendable {
     var resetWindow: QuotaWindow? {
         if provider == .codex {
             return windows.first { $0.durationSeconds == 604_800 }
+        }
+        if provider == .commandCode {
+            return windows.filter { $0.resetsAt != nil }
+                .max { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
         }
         return windows.max { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
     }

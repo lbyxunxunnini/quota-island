@@ -7,7 +7,7 @@ struct AddProviderView: View {
     @State private var category = "常规厂商"
     @State private var search = ""
     @State private var selected: ProviderConfig?
-    @State private var comingSoon = false
+    @State private var notice: String?
 
     var body: some View {
         Group {
@@ -41,7 +41,7 @@ struct AddProviderView: View {
                                 ForEach(providers) { provider in providerButton(provider) }
                             }
                             if category == "账号登录" {
-                                Text("ChatGPT 已作为唯一内置模型自动读取本机登录。")
+                                Text("ChatGPT 读取本机 Codex 登录；删除后可以在这里重新添加，且只保留一个实例。")
                                     .font(.callout).foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -50,9 +50,9 @@ struct AddProviderView: View {
                 }.frame(width: 900, height: 640)
             }
         }
-        .alert("敬请期待", isPresented: $comingSoon) {
+        .alert("提示", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
             Button("好", role: .cancel) {}
-        } message: { Text("暂不提供新增 ChatGPT 实例。") }
+        } message: { Text(notice ?? "") }
     }
 
     private var providers: [ProviderID] {
@@ -67,8 +67,11 @@ struct AddProviderView: View {
 
     private func providerButton(_ provider: ProviderID) -> some View {
         Button {
-            if provider == .codex { comingSoon = true }
-            else { selected = ProviderConfig(provider: provider) }
+            if provider == .codex && coordinator.settings.providers.contains(where: { $0.provider == .codex }) {
+                notice = "ChatGPT 已添加。如需重新添加，请先删除现有 ChatGPT 实例。"
+            } else {
+                selected = ProviderConfig(provider: provider)
+            }
         } label: {
             HStack(spacing: 12) {
                 ProviderIcon(provider: provider, size: 44)
@@ -81,7 +84,8 @@ struct AddProviderView: View {
             }.padding(14).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
                 .background(.background, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
-                .opacity(provider == .codex ? 0.42 : 1)
+                .opacity(provider == .codex
+                         && coordinator.settings.providers.contains(where: { $0.provider == .codex }) ? 0.42 : 1)
         }.buttonStyle(.plain)
     }
 }

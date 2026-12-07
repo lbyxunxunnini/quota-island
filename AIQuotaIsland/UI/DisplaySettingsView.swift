@@ -134,10 +134,9 @@ struct DisplaySettingsView: View {
                     Text(config.provider.website).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if config.provider != .codex {
-                    Button(role: .destructive) { deleting = config } label: { Image(systemName: "trash") }
-                        .help("删除该模型")
-                }
+                Button(role: .destructive) { deleting = config } label: { Image(systemName: "trash") }
+                    .disabled(settings.providers.count <= 1)
+                    .help(settings.providers.count <= 1 ? "至少保留一个模型" : "删除该模型")
             }
             SettingsSection(title: "基本信息") {
                 HStack(spacing: 30) {

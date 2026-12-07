@@ -65,23 +65,23 @@ struct ProviderEditorView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    SettingsSection(title: "凭据配置") {
-                        if config.provider == .custom {
-                            HStack {
-                                SecureField("API Key（可选）", text: $apiKey)
-                                SecureField("Cookie（可选）", text: $cookie)
-                            }.textFieldStyle(.roundedBorder)
-                        } else {
-                            Text(config.provider.credentialHint).font(.callout).foregroundStyle(.secondary)
-                            if config.provider == .spark {
-                                SecureField("粘贴 Cookie", text: $cookie).textFieldStyle(.roundedBorder)
+                    if config.provider == .codex {
+                        Text(config.provider.credentialHint).font(.callout).foregroundStyle(.secondary)
+                    } else {
+                        SettingsSection(title: "凭据配置") {
+                            if config.provider == .custom {
+                                HStack {
+                                    SecureField("API Key（可选）", text: $apiKey)
+                                    SecureField("Cookie（可选）", text: $cookie)
+                                }.textFieldStyle(.roundedBorder)
                             } else {
+                                Text(config.provider.credentialHint).font(.callout).foregroundStyle(.secondary)
                                 SecureField("粘贴 \(config.provider.credentialTitle)", text: $apiKey).textFieldStyle(.roundedBorder)
                             }
-                        }
-                        if !isNew {
-                            Text("留空沿用已保存的凭据；输入新值后，验证成功才替换。")
-                                .font(.caption).foregroundStyle(.secondary)
+                            if !isNew {
+                                Text("留空沿用已保存的凭据；输入新值后，验证成功才替换。")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
                     if config.provider == .custom {
@@ -111,12 +111,18 @@ struct ProviderEditorView: View {
                 }
                 Spacer()
                 Button("取消") { cancel() }
-                Button(working ? "验证中…" : isNew ? "验证并添加" : "验证并保存") { perform(save: true) }
+                Button(saveTitle) { perform(save: true) }
                     .buttonStyle(.borderedProminent).disabled(working || config.displayName.trimmingCharacters(in: .whitespaces).isEmpty)
             }.padding(20)
         }
         .frame(width: 900, height: 720)
         .onDisappear { operation?.cancel() }
+    }
+
+    private var saveTitle: String {
+        if config.provider == .codex { return isNew ? "添加" : "保存" }
+        if working { return "验证中…" }
+        return isNew ? "验证并添加" : "验证并保存"
     }
 
     private func chooseIconImage() {
