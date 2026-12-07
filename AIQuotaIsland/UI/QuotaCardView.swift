@@ -19,7 +19,7 @@ struct QuotaCardView: View {
     }
     private var isLarge: Bool {
         if balanceMode || snapshot?.totalQuota != nil { return false }
-        if config.provider == .codex { return true }
+        if config.provider == .codex || config.provider == .commandCode { return true }
         if config.template == .single { return false }
         return snapshot?.isLargeCard ?? (config.template != .single)
     }
@@ -147,13 +147,29 @@ struct QuotaCardView: View {
                                 .frame(width: geometry.size.width * window.clampedFraction)
                         }
                     }.frame(height: 8)
-                    Text(window.remainingAmount.map { QuotaFormat.compact($0) + (window.unit.map { " \($0)" } ?? "") } ?? QuotaPercentage.text(window.clampedFraction))
+                    Text(periodValue(window))
                         .frame(minWidth: 42, alignment: .trailing)
                 }
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(.white.opacity(0.86))
+                .help(periodHelp(window))
             }
         }
+    }
+
+    private func periodValue(_ window: QuotaWindow) -> String {
+        if config.provider != .commandCode, let amount = periodAmount(window) { return amount }
+        return QuotaPercentage.text(window.clampedFraction)
+    }
+
+    private func periodAmount(_ window: QuotaWindow) -> String? {
+        window.remainingAmount.map { QuotaFormat.compact($0) + (window.unit.map { " \($0)" } ?? "") }
+    }
+
+    private func periodHelp(_ window: QuotaWindow) -> String {
+        let amount = periodAmount(window) ?? periodValue(window)
+        guard config.provider == .commandCode, let reset = window.resetsAt else { return amount }
+        return "\(amount) · \(QuotaFormat.date(reset)) 重置"
     }
 
     @ViewBuilder private var statusLine: some View {
@@ -175,8 +191,13 @@ struct QuotaCardView: View {
                 Text(balance.remaining <= 0 ? "余额不足" : balance.remaining <= 10 ? "余额偏低" :
                      balance.remaining > 100 ? "余额充足" : "余额正常")
                     .foregroundStyle(balance.remaining <= 0 ? QuotaPalette.red : .white.opacity(0.72))
-            } else if let reset = (isLarge ? snapshot?.resetWindow : snapshot?.ringWindow)?.resetsAt {
-                Text(isLarge ? "下次重置 \(QuotaFormat.countdown(reset, now: now))" : "\(QuotaFormat.date(reset)) 重置")
+            } else if let reset = snapshot?.monthlyResetAt
+                ?? (isLarge ? snapshot?.resetWindow : snapshot?.ringWindow)?.resetsAt {
+                if isLarge || snapshot?.monthlyResetAt != nil {
+                    Text("下次重置 \(QuotaFormat.countdown(reset, now: now))")
+                } else {
+                    Text("\(QuotaFormat.date(reset)) 重置")
+                }
             } else if let extra = snapshot?.extra, !extra.isEmpty {
                 Text(extra)
             } else if snapshot != nil {

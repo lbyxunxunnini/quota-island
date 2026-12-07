@@ -11,8 +11,8 @@
 ## 功能
 
 - 刘海精简视图、展开详情与桌面额度面板，共享同一份查询快照。
-- 内置 Codex、OpenCode Go、DeepSeek、Kimi Code、GLM、MiniMax、OpenRouter 和 StepFun 适配器。
-- 添加多个服务实例，设置名称、备注、排序、卡片样式及显示位置；Codex 使用本机登录，仅保留一个实例。
+- 内置 Codex、OpenCode Go、Command Code、DeepSeek、Kimi Code、GLM、MiniMax、OpenRouter 和 StepFun 适配器。
+- 可添加多个服务实例，设置名称、备注、排序、卡片样式及显示位置。只要还剩一个实例，就可以删除任意实例。Codex 使用本机登录，最多添加一个实例。
 - 支持自定义 HTTP 请求与 JavaScript 额度提取脚本，提供本地脚本格式化和预览。
 - 刷新间隔可选 1、3、5、10、15、30 分钟，默认 3 分钟，也可从菜单栏立即刷新。
 - App 中配置的凭据保存在 macOS Keychain，普通显示配置保存在本机。
@@ -23,7 +23,7 @@
 
 当前版本为 **0.1.2**，可从 [GitHub Releases](https://github.com/lbyxunxunnini/quota-island/releases/tag/0.1.2) 下载适用于 Apple Silicon 与 Intel 的安装包。
 
-本版修复 App 图标四角显示为直角的问题。
+公开发布的 0.1.2 修复了 App 图标四角显示为直角的问题。
 
 ## 构建与运行
 

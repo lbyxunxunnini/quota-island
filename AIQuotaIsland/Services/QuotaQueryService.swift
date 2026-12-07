@@ -8,6 +8,8 @@ enum QuotaQueryService {
         case .opencodeGo:
             if config.isLegacy && credentials.apiKey.isEmpty { return try await OpenCodeGoAdapter().fetch() }
             return try await OpenCodeGoAdapter().validate(key: credentials.apiKey)
+        case .commandCode:
+            return try await CommandCodeAdapter(key: credentials.apiKey).fetch()
         case .deepSeek:
             return try await DeepSeekAdapter(key: credentials.apiKey).fetch()
         case .kimi:

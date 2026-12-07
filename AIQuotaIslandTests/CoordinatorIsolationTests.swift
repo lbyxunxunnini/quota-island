@@ -128,4 +128,37 @@ final class CoordinatorIsolationTests: XCTestCase {
         XCTAssertEqual(settings.providers.last?.id, first.id)
         XCTAssertEqual(coordinator.states[first.id]?.snapshot?.balance?.remaining, 25)
     }
+
+    @MainActor func testChatGPTCanBeDeletedAndReaddedWithoutAnActiveLogin() async throws {
+        let name = "AIQuotaIslandTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: defaults)
+        let original = try XCTUnwrap(settings.providers.first)
+        let other = ProviderConfig(provider: .commandCode)
+        settings.add(other)
+        let vault = CredentialVault(
+            read: { _ in XCTFail("ChatGPT does not read the app vault"); return .init() },
+            write: { _, _ in XCTFail("ChatGPT does not write the app vault") },
+            remove: { _ in XCTFail("ChatGPT and the last instance do not remove app vault entries") }
+        )
+        let coordinator = QuotaCoordinator(settings: settings, query: { _, _ in
+            throw QuotaFailure.authentication("测试账号未登录")
+        }, vault: vault)
+
+        try coordinator.remove(original.id)
+        try coordinator.remove(other.id)
+        XCTAssertEqual(AppSettings(defaults: defaults).providers.map(\.id), [other.id])
+        XCTAssertNil(coordinator.states[original.id])
+
+        let replacement = ProviderConfig(provider: .codex)
+        try await coordinator.save(replacement, credentials: .init())
+        do {
+            try await coordinator.save(ProviderConfig(provider: .codex), credentials: .init())
+            XCTFail("Only one ChatGPT instance can be saved")
+        } catch let failure as QuotaFailure {
+            XCTAssertEqual(failure.kind, .unavailable)
+        }
+        XCTAssertEqual(AppSettings(defaults: defaults).providers.map(\.id), [other.id, replacement.id])
+    }
 }

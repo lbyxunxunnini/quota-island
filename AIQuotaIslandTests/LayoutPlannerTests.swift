@@ -36,5 +36,6 @@ final class LayoutPlannerTests: XCTestCase {
         XCTAssertEqual(ProviderConfig(id: .opencodeGo, displayName: "自定义名称").compactSymbol, "O")
         XCTAssertEqual(ProviderConfig(id: .codex, displayName: "自定义名称").compactSymbol, "G")
         XCTAssertEqual(ProviderConfig(id: .glm, displayName: "自定义名称").compactSymbol, "智")
+        XCTAssertEqual(ProviderConfig(id: .commandCode, displayName: "自定义名称").compactSymbol, "C")
     }
 }

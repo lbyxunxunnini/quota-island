@@ -78,6 +78,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
         isVisible = try values.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
         showInCompact = try values.decodeIfPresent(Bool.self, forKey: .showInCompact) ?? false
         template = try values.decodeIfPresent(CardTemplate.self, forKey: .template) ?? provider.defaultTemplate
+        if provider == .commandCode { template = provider.defaultTemplate }
         baseURL = try values.decodeIfPresent(String.self, forKey: .baseURL) ?? ""
         script = try values.decodeIfPresent(String.self, forKey: .script) ?? ""
         timeout = try values.decodeIfPresent(Double.self, forKey: .timeout) ?? 10
@@ -141,7 +142,7 @@ final class AppSettings: ObservableObject {
                 }
                 return true
             }
-            if !hasChatGPT { initial.insert(ProviderConfig(provider: .codex), at: 0) }
+            if initial.isEmpty { initial = [ProviderConfig(provider: .codex)] }
         } else {
             initial = [ProviderConfig(provider: .codex)]
         }
@@ -158,7 +159,8 @@ final class AppSettings: ObservableObject {
     }
     func config(_ id: UUID) -> ProviderConfig? { providers.first { $0.id == id } }
     func add(_ config: ProviderConfig) {
-        guard config.provider != .codex, !providers.contains(where: { $0.id == config.id }) else { return }
+        guard !providers.contains(where: { $0.id == config.id }) else { return }
+        if config.provider == .codex && providers.contains(where: { $0.provider == .codex }) { return }
         var added = config
         added.showInCompact = compactProviders.count == 1
         providers.append(added)
@@ -168,7 +170,8 @@ final class AppSettings: ObservableObject {
         providers[index] = config
     }
     func remove(_ id: UUID) {
-        providers.removeAll { $0.id == id && $0.provider != .codex }
+        guard providers.count > 1 else { return }
+        providers.removeAll { $0.id == id }
     }
     func move(_ source: UUID, to destination: UUID) {
         guard source != destination,

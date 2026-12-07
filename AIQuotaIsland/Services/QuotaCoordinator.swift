@@ -128,11 +128,26 @@ final class QuotaCoordinator: ObservableObject {
         try await query(config, credentials)
     }
 
-    func credentials(for config: ProviderConfig) throws -> KeychainStore.Credentials { try vault.read(config) }
+    func credentials(for config: ProviderConfig) throws -> KeychainStore.Credentials {
+        if config.provider == .codex { return KeychainStore.Credentials() }
+        return try vault.read(config)
+    }
 
     func save(_ config: ProviderConfig, credentials: KeychainStore.Credentials) async throws {
-        guard config.provider != .codex else { return }
         let existed = settings.config(config.id) != nil
+        if config.provider == .codex {
+            try Task.checkCancellation()
+            if existed {
+                settings.update(config)
+            } else {
+                guard !settings.providers.contains(where: { $0.provider == .codex }) else {
+                    throw QuotaFailure.unavailable("ChatGPT 已添加")
+                }
+                settings.add(config)
+                Task { await refresh(config.id) }
+            }
+            return
+        }
         let token = UUID()
         saveTokens[config.id] = token
         defer { if saveTokens[config.id] == token { saveTokens[config.id] = nil } }
@@ -150,8 +165,8 @@ final class QuotaCoordinator: ObservableObject {
     }
 
     func remove(_ id: UUID) throws {
-        guard settings.config(id)?.provider != .codex else { return }
-        try vault.remove(id)
+        guard settings.providers.count > 1, let config = settings.config(id) else { return }
+        if config.provider != .codex { try vault.remove(id) }
         saveTokens[id] = nil
         generations[id] = UUID()
         settings.remove(id)
