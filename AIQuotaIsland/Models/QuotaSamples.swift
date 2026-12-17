@@ -20,6 +20,37 @@ enum QuotaSamples {
                                                        unit: "tokens", expiresAt: now.addingTimeInterval(2_592_000)),
                                  resetCredits: nil, fetchedAt: now)
         }
+        if config.provider == .opencodeGo {
+            let windows = [
+                QuotaWindow(id: "rolling", title: "5 小时", durationSeconds: 18_000,
+                            remainingFraction: 0.72, resetsAt: now.addingTimeInterval(7_200)),
+                QuotaWindow(id: "weekly", title: "本周", durationSeconds: 604_800,
+                            remainingFraction: 0.43, resetsAt: now.addingTimeInterval(345_600)),
+                QuotaWindow(id: "monthly", title: "本月", durationSeconds: 2_592_000,
+                            remainingFraction: 0.8, resetsAt: now.addingTimeInterval(1_728_000))
+            ]
+            return QuotaSnapshot(provider: .opencodeGo, windows: windows, totalQuota: nil,
+                                 resetCredits: nil, fetchedAt: now)
+        }
+        if config.provider == .commandCode {
+            var fiveHour = QuotaWindow(id: "5h", title: "5 小时", durationSeconds: 18_000,
+                                       remainingFraction: 0.75, resetsAt: nil)
+            fiveHour.remainingAmount = 10.5
+            fiveHour.totalAmount = 14
+            fiveHour.unit = "credits"
+            var weekly = QuotaWindow(id: "weekly", title: "每周", durationSeconds: 604_800,
+                                     remainingFraction: 1, resetsAt: nil)
+            weekly.remainingAmount = 35
+            weekly.totalAmount = 35
+            weekly.unit = "credits"
+            let monthlyReset = now.addingTimeInterval(1_728_000)
+            let monthly = QuotaWindow(id: "monthly", title: "本月", durationSeconds: 2_592_000,
+                                      remainingFraction: 0.9, resetsAt: monthlyReset)
+            var snapshot = QuotaSnapshot(provider: .commandCode, windows: [fiveHour, weekly, monthly],
+                                         totalQuota: nil, resetCredits: nil, fetchedAt: now)
+            snapshot.monthlyResetAt = monthlyReset
+            return snapshot
+        }
         let windows = [
             QuotaWindow(id: "5h", title: "5 小时", durationSeconds: 18_000, remainingFraction: 0.8,
                         resetsAt: now.addingTimeInterval(7_200)),

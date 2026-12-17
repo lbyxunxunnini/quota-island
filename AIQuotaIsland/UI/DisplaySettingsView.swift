@@ -169,7 +169,16 @@ struct DisplaySettingsView: View {
                 }.pickerStyle(.segmented).labelsHidden()
             }.padding(14).background(.background, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
+            if let windows = ringWindows(for: config), config.template != .single {
+                RingWindowSettingView(windows: windows, selection: field(config.id, \.ringWindowDurationSeconds))
+            }
             QuotaPreviewView(config: config)
         }
+    }
+
+    private func ringWindows(for config: ProviderConfig) -> [QuotaWindow]? {
+        let snapshot = coordinator.states[config.id]?.snapshot ?? QuotaSamples.snapshot(for: config)
+        let selectable = QuotaWindowResolver.ordered(snapshot.windows)
+        return selectable.count > 1 ? selectable : nil
     }
 }

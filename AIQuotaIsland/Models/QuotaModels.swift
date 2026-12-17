@@ -86,12 +86,34 @@ struct QuotaSnapshot: Sendable {
     var extra: String? = nil
     var monthlyResetAt: Date? = nil
 
+    var shortestWindow: QuotaWindow? {
+        QuotaWindowResolver.shortest(in: windows)
+    }
+
     var ringWindow: QuotaWindow? {
-        windows.min { ($0.durationSeconds ?? .max) < ($1.durationSeconds ?? .max) }
+        resolvedRingWindow(preferredDurationSeconds: nil)
+    }
+
+    func resolvedRingWindow(preferredDurationSeconds: Int?) -> QuotaWindow? {
+        QuotaWindowResolver.ringWindow(in: windows, preferredDurationSeconds: preferredDurationSeconds)
+    }
+
+    func displayRingWindow(template: CardTemplate, preferredDurationSeconds: Int?) -> QuotaWindow? {
+        template == .single ? shortestWindow : resolvedRingWindow(preferredDurationSeconds: preferredDurationSeconds)
     }
 
     var remainingFraction: Double? {
-        ringWindow?.clampedFraction ?? totalQuota?.remainingFraction
+        ringFraction(preferredDurationSeconds: nil)
+    }
+
+    func ringFraction(preferredDurationSeconds: Int?) -> Double? {
+        resolvedRingWindow(preferredDurationSeconds: preferredDurationSeconds)?.clampedFraction
+            ?? totalQuota?.remainingFraction
+    }
+
+    func displayRingFraction(template: CardTemplate, preferredDurationSeconds: Int?) -> Double? {
+        displayRingWindow(template: template, preferredDurationSeconds: preferredDurationSeconds)?.clampedFraction
+            ?? totalQuota?.remainingFraction
     }
 
     var isLargeCard: Bool { windows.count > 1 || resetCredits != nil }
@@ -105,6 +127,29 @@ struct QuotaSnapshot: Sendable {
                 .max { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
         }
         return windows.max { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
+    }
+}
+
+enum QuotaWindowResolver {
+    static let defaultRingDurationSeconds = 604_800
+
+    static func shortest(in windows: [QuotaWindow]) -> QuotaWindow? {
+        windows.min { ($0.durationSeconds ?? .max) < ($1.durationSeconds ?? .max) }
+    }
+
+    static func ordered(_ windows: [QuotaWindow]) -> [QuotaWindow] {
+        windows.filter { $0.durationSeconds != nil }
+            .sorted { ($0.durationSeconds ?? .max) < ($1.durationSeconds ?? .max) }
+    }
+
+    static func ringWindow(in windows: [QuotaWindow], preferredDurationSeconds: Int?) -> QuotaWindow? {
+        guard !windows.isEmpty else { return nil }
+        if let preferredDurationSeconds,
+           let selected = windows.first(where: { $0.durationSeconds == preferredDurationSeconds }) {
+            return selected
+        }
+        return windows.first { $0.durationSeconds == defaultRingDurationSeconds }
+            ?? shortest(in: windows)
     }
 }
 

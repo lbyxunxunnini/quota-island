@@ -13,13 +13,15 @@ struct CompactNotchView: View {
                 let state = coordinator.states[config.id] ?? ProviderState()
                 let failed = state.effectiveFailure(at: coordinator.now).map { $0.kind != .temporary } ?? false
                 let balance = state.snapshot?.balance
+                let fraction = state.snapshot?.displayRingFraction(
+                    template: config.template, preferredDurationSeconds: config.ringWindowDurationSeconds)
                 let balanceMode = balance != nil || (state.snapshot == nil && (config.provider.isBalance || config.currency != nil))
                 ZStack {
                     if balanceMode && !failed {
                         WaterTankView(amount: balance?.remaining, symbol: config.compactSymbol,
                                       diameter: 29, pulse: state.snapshot?.fetchedAt)
                     } else {
-                        RingView(fraction: state.snapshot?.remainingFraction, accent: QuotaPalette.remainingGreen,
+                        RingView(fraction: fraction, accent: QuotaPalette.remainingGreen,
                                  failed: failed, diameter: 29, symbol: config.compactSymbol)
                     }
                     if let credits = state.snapshot?.resetCredits, credits.availableCount > 0 {
@@ -31,7 +33,7 @@ struct CompactNotchView: View {
                     }
                 }
                 .frame(width: 37, height: 36)
-                .accessibilityLabel("\(config.title)，\(failed ? "额度失效" : balance.map { QuotaFormat.money($0.remaining, currency: $0.currency) } ?? state.snapshot?.remainingFraction.map { QuotaPercentage.text($0) } ?? "等待查询")")
+                .accessibilityLabel("\(config.title)，\(failed ? "额度失效" : balance.map { QuotaFormat.money($0.remaining, currency: $0.currency) } ?? fraction.map { QuotaPercentage.text($0) } ?? "等待查询")")
             }
         }
         .padding(.horizontal, 3)

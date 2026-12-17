@@ -31,7 +31,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
             || NSClassFromString("XCTestCase") != nil { return }
         NSApp.setActivationPolicy(.accessory)
-        let coordinator = QuotaCoordinator()
+        let coordinator: QuotaCoordinator
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--demo") {
+            coordinator = Self.makeDemoCoordinator()
+        } else {
+            coordinator = QuotaCoordinator()
+        }
+#else
+        coordinator = QuotaCoordinator()
+#endif
         self.coordinator = coordinator
         let windows = WindowCoordinator(coordinator: coordinator)
         self.windows = windows
@@ -39,6 +48,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         coordinator.start()
         installStatusMenu()
     }
+
+#if DEBUG
+    private static func makeDemoCoordinator() -> QuotaCoordinator {
+        let defaults = UserDefaults(suiteName: "local.aiquotaisland.demo")!
+        defaults.removeObject(forKey: "providerConfigs")
+        let settings = AppSettings(defaults: defaults)
+        var chatGPT = ProviderConfig(provider: .codex,
+                                     id: UUID(uuidString: "10000000-0000-0000-0000-000000000000")!)
+        chatGPT.showInCompact = true
+        var openCode = ProviderConfig(provider: .opencodeGo,
+                                      id: UUID(uuidString: "10000000-0000-0000-0000-000000000001")!)
+        openCode.showInCompact = false
+        var commandCode = ProviderConfig(provider: .commandCode,
+                                         id: UUID(uuidString: "10000000-0000-0000-0000-000000000002")!)
+        commandCode.showInCompact = false
+        settings.providers = [chatGPT, commandCode, openCode]
+        settings.desktopVisible = true
+        let vault = CredentialVault(read: { _ in KeychainStore.Credentials() },
+                                    write: { _, _ in }, remove: { _ in })
+        return QuotaCoordinator(settings: settings, query: { config, _ in
+            QuotaSamples.snapshot(for: config, now: Date())
+        }, vault: vault)
+    }
+#endif
 
     private func installStatusMenu() {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)

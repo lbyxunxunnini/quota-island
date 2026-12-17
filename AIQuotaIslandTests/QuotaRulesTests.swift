@@ -16,15 +16,46 @@ final class QuotaRulesTests: XCTestCase {
         XCTAssertEqual(QuotaFormat.compact(12_345), "12.35K")
     }
 
-    func testCircleAndResetUseDifferentPeriodsEvenWhenWeekResetsSooner() {
+    func testDefaultRingUsesWeekWhileResetUsesLongestWindow() {
         let five = QuotaWindow(id: "5h", title: "5 小时", durationSeconds: 18_000,
                                remainingFraction: 0.8, resetsAt: Date(timeIntervalSince1970: 1000))
         let week = QuotaWindow(id: "week", title: "本周", durationSeconds: 604_800,
                                remainingFraction: 0.6, resetsAt: Date(timeIntervalSince1970: 500))
-        let snapshot = QuotaSnapshot(provider: .codex, windows: [week, five],
+        let month = QuotaWindow(id: "month", title: "本月", durationSeconds: 2_592_000,
+                                remainingFraction: 0.4, resetsAt: nil)
+        let snapshot = QuotaSnapshot(provider: .opencodeGo, windows: [month, week, five],
                                      totalQuota: nil, resetCredits: nil, fetchedAt: Date())
-        XCTAssertEqual(snapshot.ringWindow?.id, "5h")
-        XCTAssertEqual(snapshot.resetWindow?.id, "week")
+        XCTAssertEqual(snapshot.ringWindow?.id, "week")
+        XCTAssertEqual(snapshot.remainingFraction ?? -1, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.resetWindow?.id, "month")
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 18_000)?.id, "5h")
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 2_592_000)?.id, "month")
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 1)?.id, "week")
+        XCTAssertEqual(snapshot.shortestWindow?.id, "5h")
+    }
+
+    func testRingWithoutWeekFallsBackToShortestAndSingleTemplateStaysOnShortest() {
+        let five = QuotaWindow(id: "5h", title: "5 小时", durationSeconds: 18_000,
+                               remainingFraction: 0.8, resetsAt: nil)
+        let week = QuotaWindow(id: "week", title: "本周", durationSeconds: 604_800,
+                               remainingFraction: 0.6, resetsAt: nil)
+        let month = QuotaWindow(id: "month", title: "本月", durationSeconds: 2_592_000,
+                                remainingFraction: 0.4, resetsAt: nil)
+        let noWeek = QuotaSnapshot(provider: .custom, windows: [month, five],
+                                   totalQuota: nil, resetCredits: nil, fetchedAt: Date())
+        XCTAssertEqual(noWeek.ringWindow?.id, "5h")
+
+        let multi = QuotaSnapshot(provider: .custom, windows: [month, week, five],
+                                  totalQuota: nil, resetCredits: nil, fetchedAt: Date())
+        XCTAssertEqual(multi.displayRingWindow(template: .multi, preferredDurationSeconds: 2_592_000)?.id,
+                       "month")
+        XCTAssertEqual(multi.displayRingWindow(template: .single, preferredDurationSeconds: 2_592_000)?.id,
+                       "5h")
+
+        let one = QuotaSnapshot(provider: .custom, windows: [month],
+                                totalQuota: nil, resetCredits: nil, fetchedAt: Date())
+        XCTAssertEqual(one.displayRingWindow(template: .single, preferredDurationSeconds: 2_592_000)?.id,
+                       "month")
     }
 
     func testBalanceIsNotInventedAsTotalCapacity() throws {
@@ -53,9 +84,11 @@ final class QuotaRulesTests: XCTestCase {
     func testKimiRatioPoolsAndGLMExplicitPeriods() throws {
         let kimi = try KimiAdapter.parse(Data(#"{"usages":{"limit_5h":{"used_ratio":0.2},"limit_7d":{"used_ratio":0.4}}}"#.utf8))
         XCTAssertEqual(kimi.windows.count, 2)
-        XCTAssertEqual(kimi.ringWindow!.remainingFraction, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(kimi.ringWindow!.remainingFraction, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(kimi.resolvedRingWindow(preferredDurationSeconds: 18_000)!.remainingFraction, 0.8, accuracy: 0.0001)
         let glm = try GLMAdapter.parse(Data(#"{"success":true,"data":{"limits":[{"type":"TOKENS_LIMIT","unit":6,"percentage":40,"nextResetTime":1000000000000},{"type":"TOKENS_LIMIT","unit":3,"percentage":20,"nextResetTime":2000000000000}]}}"#.utf8))
-        XCTAssertEqual(glm.ringWindow?.durationSeconds, 18_000)
+        XCTAssertEqual(glm.ringWindow?.durationSeconds, 604_800)
+        XCTAssertEqual(glm.resolvedRingWindow(preferredDurationSeconds: 18_000)?.durationSeconds, 18_000)
         XCTAssertEqual(glm.resetWindow?.durationSeconds, 604_800)
     }
 
@@ -63,7 +96,8 @@ final class QuotaRulesTests: XCTestCase {
         let data = Data(#"{"model_remains":[{"model_name":"MiniMax-M2","current_interval_total_count":100,"current_interval_usage_count":80,"current_weekly_total_count":1000,"current_weekly_usage_count":600}]}"#.utf8)
         let snapshot = try MiniMaxAdapter.parse(data)
         XCTAssertEqual(snapshot.windows.count, 2)
-        XCTAssertEqual(snapshot.ringWindow!.remainingFraction, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.ringWindow!.remainingFraction, 0.6, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 18_000)!.remainingFraction, 0.8, accuracy: 0.0001)
     }
 
     func testStepFunCreditBucketsAreCreditsAndDifferentExpiriesAreNotInventedAsOne() throws {
@@ -75,7 +109,8 @@ final class QuotaRulesTests: XCTestCase {
         XCTAssertNil(snapshot.totalQuota?.expiresAt)
         let exhausted = try StepFunAdapter.parse(Data(#"{"status":1,"five_hour_usage_left_rate":0,"weekly_usage_left_rate":0.5,"five_hour_usage_reset_time":"1800000000","weekly_usage_reset_time":"1800100000"}"#.utf8))
         XCTAssertEqual(exhausted.windows.count, 2)
-        XCTAssertEqual(exhausted.ringWindow?.remainingFraction, 0)
+        XCTAssertEqual(exhausted.ringWindow?.remainingFraction, 0.5)
+        XCTAssertEqual(exhausted.resolvedRingWindow(preferredDurationSeconds: 18_000)?.remainingFraction, 0)
     }
 
     func testCustomExtremeDurationFailsWithoutIntegerOverflow() {
@@ -102,6 +137,16 @@ final class DynamicSettingsTests: XCTestCase {
         let legacy = try JSONDecoder().decode(ProviderConfig.self, from: old)
         XCTAssertEqual(legacy.iconSymbol, "旧")
         XCTAssertNil(legacy.iconImage)
+        XCTAssertNil(legacy.ringWindowDurationSeconds)
+    }
+
+    func testRingWindowPreferencePersistsWithoutChangingTemplate() throws {
+        var config = ProviderConfig(provider: .opencodeGo)
+        config.ringWindowDurationSeconds = 2_592_000
+        let restored = try JSONDecoder().decode(ProviderConfig.self, from: JSONEncoder().encode(config))
+        XCTAssertEqual(restored.ringWindowDurationSeconds, 2_592_000)
+        XCTAssertEqual(restored.template, .multi)
+        XCTAssertEqual(restored.provider.availableTemplates, [.multi, .single])
     }
 
     @MainActor func testDefaultAndNewNotchRulesPersistWithoutDuplicateChatGPT() throws {
@@ -185,6 +230,16 @@ final class DynamicSettingsTests: XCTestCase {
         let restored = try JSONDecoder().decode(ProviderConfig.self, from: JSONEncoder().encode(config))
         XCTAssertEqual(restored.template, .multi)
         XCTAssertEqual(restored.provider.availableTemplates, [.multi])
+    }
+
+    func testCommandCodeSampleHasMonthlyWindowAndKeepsBareHundred() {
+        let snapshot = QuotaSamples.snapshot(for: ProviderConfig(provider: .commandCode),
+                                             now: Date(timeIntervalSince1970: 1_800_000_000))
+        XCTAssertEqual(snapshot.windows.map(\.id), ["5h", "weekly", "monthly"])
+        XCTAssertEqual(snapshot.ringWindow?.id, "weekly")
+        XCTAssertEqual(snapshot.windows.map { QuotaPercentage.text($0.clampedFraction) }, ["75%", "100", "90%"])
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 2_592_000)?.id, "monthly")
+        XCTAssertNotNil(snapshot.monthlyResetAt)
     }
 
     @MainActor func testRemovedProviderDoesNotResetOtherSavedInstances() throws {

@@ -27,8 +27,11 @@ final class CodexAdapterTests: XCTestCase {
 
         let snapshot = try CodexAdapter.parseUsage(usage, fetchedAt: now, resetDetails: details)
         XCTAssertEqual(snapshot.windows.map(\.title), ["5 小时", "本周"])
-        XCTAssertEqual(snapshot.ringWindow?.title, "5 小时")
-        XCTAssertEqual(snapshot.remainingFraction!, 0.72, accuracy: 0.000001)
+        XCTAssertEqual(snapshot.ringWindow?.title, "本周")
+        XCTAssertEqual(snapshot.remainingFraction!, 0.45, accuracy: 0.000001)
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 18_000)?.title, "5 小时")
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 18_000)?.clampedFraction ?? -1,
+                       0.72, accuracy: 0.000001)
         XCTAssertEqual(snapshot.resetCredits?.availableCount, 2)
         XCTAssertNotNil(snapshot.resetCredits?.expiresAt)
         XCTAssertTrue(snapshot.isLargeCard)

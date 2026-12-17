@@ -1,7 +1,7 @@
 # 配额岛 · Quota Island
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.3-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.4-green.svg)](CHANGELOG.md)
 ![macOS](https://img.shields.io/badge/macOS-15.0%2B-black.svg)
 
 配额岛是一个原生 macOS AI 额度监控 App，使用 SwiftUI 与 AppKit，在刘海区域和桌面面板中展示额度、余额与重置时间。
@@ -13,6 +13,7 @@
 - 刘海精简视图、展开详情与桌面额度面板，共享同一份查询快照。
 - 内置 Codex、OpenCode Go、Command Code、DeepSeek、Kimi Code、GLM、MiniMax、OpenRouter 和 StepFun 适配器。
 - 可添加多个服务实例，设置名称、备注、排序、卡片样式及显示位置。只要还剩一个实例，就可以删除任意实例。Codex 使用本机登录，最多添加一个实例。
+- 多周期卡片支持在设置中选择进度圆环显示的 5 小时、周或月额度，默认显示周；单周期与单额度模板保持原行为。
 - 自定义模型可设置单字符图标或本地图片图标。
 - 支持自定义 HTTP 请求与 JavaScript 额度提取脚本，提供本地脚本格式化和预览。
 - 刷新间隔可选 1、3、5、10、15、30 分钟，默认 3 分钟，也可从菜单栏立即刷新。
@@ -22,9 +23,9 @@
 
 ## 下载
 
-当前版本为 **0.1.3**，可从 [GitHub Releases](https://github.com/lbyxunxunnini/quota-island/releases/tag/0.1.3) 下载适用于 Apple Silicon 与 Intel 的安装包。
+当前版本为 **0.1.4**，可从 [GitHub Releases](https://github.com/lbyxunxunnini/quota-island/releases/tag/0.1.4) 下载适用于 Apple Silicon 与 Intel 的安装包。
 
-本版新增 Command Code 渠道，支持自定义模型图标，并优化模型实例管理。
+本版新增多周期进度圆环选择，并补齐 Command Code 的月度额度、重置时间与真实多周期展示。
 
 ## 构建与运行
 

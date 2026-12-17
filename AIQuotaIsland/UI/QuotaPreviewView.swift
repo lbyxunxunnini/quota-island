@@ -47,3 +47,38 @@ struct SettingsSection<Content: View>: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(.quaternary))
     }
 }
+
+struct RingWindowSettingView: View {
+    let windows: [QuotaWindow]
+    @Binding var selection: Int?
+
+    private var orderedWindows: [QuotaWindow] {
+        QuotaWindowResolver.ordered(windows)
+    }
+
+    private var resolvedID: String {
+        QuotaWindowResolver.ringWindow(in: orderedWindows, preferredDurationSeconds: selection)?.id ?? ""
+    }
+
+    var body: some View {
+        SettingsSection(title: "圆环显示") {
+            HStack(spacing: 16) {
+                Text("进度圆环")
+                Spacer()
+                Picker("进度圆环", selection: Binding(
+                    get: { resolvedID },
+                    set: { id in
+                        selection = orderedWindows.first { $0.id == id }?.durationSeconds
+                    }
+                )) {
+                    ForEach(orderedWindows) { window in
+                        Text(window.title).tag(window.id)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(maxWidth: 320)
+            }
+        }
+    }
+}

@@ -43,7 +43,7 @@ extension ProviderID {
     var credentialHint: String {
         switch self {
         case .codex: "自动读取本机 Codex 的 ChatGPT 登录，只能添加一个实例。"
-        case .commandCode: "使用 Command Code API Key 查询 5 小时和每周额度。套餐没有周期限制时显示 credits 余额。"
+        case .commandCode: "使用 Command Code API Key 查询 5 小时、每周和本月额度。套餐没有周期限制时显示 credits 余额。"
         case .openRouter: "使用 Management key 查询账户余额，普通推理 Key 不适用。"
         case .stepFun: "使用网页 Oasis-Token 查询 Step Plan 套餐。"
         case .kimi: "使用 Kimi Code 套餐 Key；开放平台和网页会员凭据不互通。"

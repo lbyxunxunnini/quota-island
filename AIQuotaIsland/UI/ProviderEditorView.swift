@@ -92,6 +92,9 @@ struct ProviderEditorView: View {
                             ForEach(config.provider.availableTemplates) { Text($0.title).tag($0) }
                         }.pickerStyle(.segmented).labelsHidden()
                     }
+                    if config.template != .single, let windows = ringWindows {
+                        RingWindowSettingView(windows: windows, selection: $config.ringWindowDurationSeconds)
+                    }
                     if let message {
                         Text(message).font(.callout).foregroundStyle(.red).textSelection(.enabled)
                     }
@@ -123,6 +126,12 @@ struct ProviderEditorView: View {
         if config.provider == .codex { return isNew ? "添加" : "保存" }
         if working { return "验证中…" }
         return isNew ? "验证并添加" : "验证并保存"
+    }
+
+    private var ringWindows: [QuotaWindow]? {
+        let snapshot = testSnapshot ?? QuotaSamples.snapshot(for: config)
+        let selectable = QuotaWindowResolver.ordered(snapshot.windows)
+        return selectable.count > 1 ? selectable : nil
     }
 
     private func chooseIconImage() {

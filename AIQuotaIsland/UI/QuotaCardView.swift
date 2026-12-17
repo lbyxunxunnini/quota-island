@@ -23,9 +23,17 @@ struct QuotaCardView: View {
         if config.template == .single { return false }
         return snapshot?.isLargeCard ?? (config.template != .single)
     }
+    private var ringWindow: QuotaWindow? {
+        snapshot?.displayRingWindow(template: config.template,
+                                    preferredDurationSeconds: config.ringWindowDurationSeconds)
+    }
+    private var ringFraction: Double? {
+        snapshot?.displayRingFraction(template: config.template,
+                                      preferredDurationSeconds: config.ringWindowDurationSeconds)
+    }
     private var singleQuota: TotalQuota? {
         if let quota = snapshot?.totalQuota { return quota }
-        guard !isLarge, let window = snapshot?.ringWindow,
+        guard !isLarge, let window = ringWindow,
               let remaining = window.remainingAmount else { return nil }
         return TotalQuota(remaining: remaining, total: window.totalAmount, unit: window.unit ?? "",
                           expiresAt: nil, resetsAt: window.resetsAt)
@@ -94,7 +102,7 @@ struct QuotaCardView: View {
                           symbol: QuotaFormat.currencySymbol(snapshot?.balance?.currency ?? config.currency),
                           reveal: reveal, pulse: snapshot?.fetchedAt)
         } else {
-            RingView(fraction: snapshot?.remainingFraction, accent: QuotaPalette.remainingGreen,
+            RingView(fraction: ringFraction, accent: QuotaPalette.remainingGreen,
                      failed: hardFailure, reveal: reveal)
         }
     }
@@ -192,7 +200,7 @@ struct QuotaCardView: View {
                      balance.remaining > 100 ? "余额充足" : "余额正常")
                     .foregroundStyle(balance.remaining <= 0 ? QuotaPalette.red : .white.opacity(0.72))
             } else if let reset = snapshot?.monthlyResetAt
-                ?? (isLarge ? snapshot?.resetWindow : snapshot?.ringWindow)?.resetsAt {
+                ?? (isLarge ? snapshot?.resetWindow : ringWindow)?.resetsAt {
                 if isLarge || snapshot?.monthlyResetAt != nil {
                     Text("下次重置 \(QuotaFormat.countdown(reset, now: now))")
                 } else {

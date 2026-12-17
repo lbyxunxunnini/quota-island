@@ -10,6 +10,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
     var isVisible: Bool
     var showInCompact: Bool
     var template: CardTemplate
+    var ringWindowDurationSeconds: Int?
     var baseURL: String
     var script: String
     var timeout: Double
@@ -26,6 +27,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
         isVisible = true
         showInCompact = provider == .codex
         template = provider.defaultTemplate
+        ringWindowDurationSeconds = nil
         baseURL = ""
         script = ""
         timeout = 10
@@ -55,7 +57,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, provider, displayName, customName, remark, isVisible, showInCompact
-        case template, baseURL, script, timeout, currency, isLegacy, iconText, iconImage
+        case template, ringWindowDurationSeconds, baseURL, script, timeout, currency, isLegacy, iconText, iconImage
     }
 
     init(from decoder: Decoder) throws {
@@ -79,6 +81,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
         showInCompact = try values.decodeIfPresent(Bool.self, forKey: .showInCompact) ?? false
         template = try values.decodeIfPresent(CardTemplate.self, forKey: .template) ?? provider.defaultTemplate
         if provider == .commandCode { template = provider.defaultTemplate }
+        ringWindowDurationSeconds = try values.decodeIfPresent(Int.self, forKey: .ringWindowDurationSeconds)
         baseURL = try values.decodeIfPresent(String.self, forKey: .baseURL) ?? ""
         script = try values.decodeIfPresent(String.self, forKey: .script) ?? ""
         timeout = try values.decodeIfPresent(Double.self, forKey: .timeout) ?? 10
@@ -96,6 +99,7 @@ struct ProviderConfig: Codable, Identifiable, Equatable, Sendable {
         try values.encode(isVisible, forKey: .isVisible)
         try values.encode(showInCompact, forKey: .showInCompact)
         try values.encode(template, forKey: .template)
+        try values.encodeIfPresent(ringWindowDurationSeconds, forKey: .ringWindowDurationSeconds)
         try values.encode(baseURL, forKey: .baseURL)
         try values.encode(script, forKey: .script)
         try values.encode(timeout, forKey: .timeout)

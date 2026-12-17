@@ -3,7 +3,7 @@ import XCTest
 @testable import AIQuotaIsland
 
 final class OpenCodeGoAdapterTests: XCTestCase {
-    func testThreeWindowsUseShortestPeriodForRing() throws {
+    func testThreeWindowsDefaultToWeekAndAllowExplicitRingSelection() throws {
         let data = Data(#"{"usage":{"rolling":{"percent":28,"resetsAt":"2026-11-01T12:00:00Z"},"weekly":{"percent":57,"resetsAt":"2026-11-03T12:00:00Z"},"monthly":{"percent":20,"resetsAt":"2026-11-20T12:00:00Z"}}}"#.utf8)
         let snapshot = try OpenCodeGoAdapter.parseUsage(data)
 
@@ -11,8 +11,12 @@ final class OpenCodeGoAdapterTests: XCTestCase {
         XCTAssertEqual(snapshot.windows[0].remainingFraction, 0.72, accuracy: 0.0001)
         XCTAssertEqual(snapshot.windows[1].remainingFraction, 0.43, accuracy: 0.0001)
         XCTAssertEqual(snapshot.windows[2].remainingFraction, 0.8, accuracy: 0.0001)
-        XCTAssertEqual(snapshot.ringWindow?.id, "rolling")
-        XCTAssertEqual(snapshot.remainingFraction ?? -1, 0.72, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.ringWindow?.id, "weekly")
+        XCTAssertEqual(snapshot.remainingFraction ?? -1, 0.43, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 18_000)?.id, "rolling")
+        XCTAssertEqual(snapshot.ringFraction(preferredDurationSeconds: 18_000) ?? -1, 0.72, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.ringFraction(preferredDurationSeconds: 2_592_000) ?? -1, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(snapshot.resolvedRingWindow(preferredDurationSeconds: 1)?.id, "weekly")
         XCTAssertNotNil(snapshot.windows[0].resetsAt)
     }
 
