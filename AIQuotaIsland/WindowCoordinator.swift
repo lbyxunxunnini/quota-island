@@ -4,6 +4,38 @@ import CoreGraphics
 import SwiftUI
 
 private final class QuotaPanel: NSPanel {
+    var desktopDrag: DesktopDragState?
+    private var pendingPress: NSEvent?
+
+    override func sendEvent(_ event: NSEvent) {
+        guard let desktopDrag else { return super.sendEvent(event) }
+        switch event.type {
+        case .leftMouseDown:
+            // Wait for the drag threshold before letting a card or button claim the click.
+            pendingPress = event
+            desktopDrag.isDragging = false
+        case .leftMouseDragged where pendingPress != nil:
+            guard let press = pendingPress else { return }
+            let offset = press.locationInWindow
+            let point = event.locationInWindow
+            guard desktopDrag.isDragging || hypot(point.x - offset.x, point.y - offset.y) >= 4 else { return }
+            if !desktopDrag.isDragging { desktopDrag.isDragging = true }
+            let pointer = convertPoint(toScreen: point)
+            setFrameOrigin(NSPoint(x: pointer.x - offset.x, y: pointer.y - offset.y))
+        case .leftMouseUp:
+            let press = pendingPress
+            pendingPress = nil
+            if desktopDrag.isDragging {
+                desktopDrag.isDragging = false
+                return
+            }
+            if let press { super.sendEvent(press) }
+            super.sendEvent(event)
+        default:
+            super.sendEvent(event)
+        }
+    }
+
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 }
@@ -21,6 +53,7 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
     private var compactRight: NSPanel?
     private var expanded: NSPanel?
     private var desktop: NSPanel?
+    private let desktopDrag = DesktopDragState()
     private var credentialWindow: NSWindow?
     private var credentialProvider: UUID?
     private var settingsWindow: NSWindow?
@@ -72,14 +105,26 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
             let frame = desktopFrame()
             let panel = makePanel(frame: frame,
                                   level: NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1),
-                                  shadow: true)
+                                  shadow: true, allSpaces: false)
             panel.title = "AI 额度桌面面板"
             panel.delegate = self
-            panel.isMovableByWindowBackground = true
+            panel.desktopDrag = desktopDrag
             panel.contentView = QuotaPanelHostingView(rootView: AnyView(board(title: "AI 额度")))
             desktop = panel
         }
         desktop?.orderFrontRegardless()
+    }
+
+    func moveDesktopHere() {
+        // A newly ordered panel belongs to the active Space without switching Spaces.
+        if let panel = desktop, !panel.isVisible || !panel.isOnActiveSpace {
+            panel.close()
+            desktop = nil
+        }
+        if !coordinator.settings.desktopVisible {
+            coordinator.settings.desktopVisible = true
+        }
+        setDesktopVisible(true)
     }
 
     func toggleDesktop() {
@@ -91,7 +136,7 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
         let opening = expanded?.isVisible != true
         if opening { coordinator.didExpand() }
         if expanded == nil {
-            let panel = makePanel(frame: expandedFrame(), level: notchLevel, shadow: true)
+            let panel = makePanel(frame: expandedFrame(), level: notchLevel, shadow: true, allSpaces: true)
             panel.title = "AI 额度刘海展开"
             panel.contentView = QuotaPanelHostingView(rootView: AnyView(board(title: "AI 额度详情", expanded: true)
                 .onHover { [weak self] inside in
@@ -176,7 +221,7 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
 
     private func board(title: String, expanded: Bool = false) -> some View {
         QuotaBoardView(coordinator: coordinator, settings: coordinator.settings,
-                       title: title, isExpanded: expanded,
+                       title: title, isExpanded: expanded, desktopDrag: desktopDrag,
                        onEdit: { [weak self] in self?.showCredentialEditor(for: $0) },
                        onSettingsClick: { [weak self] in self?.showSettings() })
             .frame(width: boardWidth(), height: boardHeight())
@@ -207,7 +252,7 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
                 ? (screen.auxiliaryTopLeftArea?.maxX ?? screen.frame.midX - 86)
                 : (screen.auxiliaryTopRightArea?.minX ?? screen.frame.midX + 86)
             let x = leftSide ? notchEdge - width - 2 : notchEdge + 2
-            let panel = makePanel(frame: NSRect(x: x, y: y, width: width, height: 37), level: notchLevel, shadow: false)
+            let panel = makePanel(frame: NSRect(x: x, y: y, width: width, height: 37), level: notchLevel, shadow: false, allSpaces: true)
             panel.contentView = QuotaPanelHostingView(rootView: AnyView(CompactNotchView(
                 coordinator: coordinator, settings: coordinator.settings, providers: items,
                 onOpen: { [weak self] in self?.openExpanded() },
@@ -221,14 +266,14 @@ final class WindowCoordinator: NSObject, NSWindowDelegate {
         positionExpanded()
     }
 
-    private func makePanel(frame: NSRect, level: NSWindow.Level, shadow: Bool) -> NSPanel {
+    private func makePanel(frame: NSRect, level: NSWindow.Level, shadow: Bool, allSpaces: Bool) -> QuotaPanel {
         let panel = QuotaPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = shadow
         panel.level = level
         panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        panel.collectionBehavior = allSpaces ? [.canJoinAllSpaces, .stationary] : [.stationary]
         panel.isReleasedWhenClosed = false
         return panel
     }

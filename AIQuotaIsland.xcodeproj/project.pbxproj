@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		BD49CA32517142B9E0310001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = BD49CA32517142B9E0310002 /* Sparkle */; };
 		C09E135A6BA14A3489F11101 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C09E135A6BA14A3489F11102 /* Assets.xcassets */; };
 		02E34FC2EC07940F28A3CB86 /* ScriptWorker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC41ED1952E685634166BCDC /* ScriptWorker.swift */; };
 		06A6982B456547EFFA768562 /* StepFunAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9045D7F2B82236095D25B0 /* StepFunAdapter.swift */; };
@@ -114,6 +115,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				BD49CA32517142B9E0310001 /* Sparkle in Frameworks */,
 				DCCEAB85B8F7D1F54F30C878 /* Cocoa.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -255,6 +257,9 @@
 			dependencies = (
 			);
 			name = AIQuotaIsland;
+			packageProductDependencies = (
+				BD49CA32517142B9E0310002 /* Sparkle */,
+			);
 			productName = AIQuotaIsland;
 			productReference = 9A1488846E8CBC666FF1295B /* AIQuotaIsland.app */;
 			productType = "com.apple.product-type.application";
@@ -280,6 +285,9 @@
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 2E5529E1395CB93FD32EB869 /* Products */;
+			packageReferences = (
+				BD49CA32517142B9E0310003 /* Sparkle */,
+			);
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -373,6 +381,22 @@
 		};
 /* End PBXTargetDependency section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		BD49CA32517142B9E0310003 /* Sparkle */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle.git";
+			requirement = { kind = exactVersion; version = 2.11.1; };
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		BD49CA32517142B9E0310002 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = BD49CA32517142B9E0310003 /* Sparkle */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+
 /* Begin XCBuildConfiguration section */
 		2C999066D48CF5B247839659 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -441,7 +465,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.aiquotaisland.tests;
@@ -512,7 +536,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -520,8 +544,8 @@
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.4;
-				CURRENT_PROJECT_VERSION = 5;
+				MARKETING_VERSION = 0.1.5;
+				CURRENT_PROJECT_VERSION = 6;
 				PRODUCT_BUNDLE_IDENTIFIER = local.aiquotaisland.app;
 				SDKROOT = macosx;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -534,7 +558,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -542,8 +566,8 @@
 				INFOPLIST_KEY_LSUIElement = YES;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 0.1.4;
-				CURRENT_PROJECT_VERSION = 5;
+				MARKETING_VERSION = 0.1.5;
+				CURRENT_PROJECT_VERSION = 6;
 				PRODUCT_BUNDLE_IDENTIFIER = local.aiquotaisland.app;
 				SDKROOT = macosx;
 				SWIFT_STRICT_CONCURRENCY = complete;
@@ -555,7 +579,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_IDENTITY = "-";
 				GENERATE_INFOPLIST_FILE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.aiquotaisland.tests;

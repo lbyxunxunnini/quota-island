@@ -1,7 +1,7 @@
 # 配额岛 · Quota Island
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.1.4-green.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.5-green.svg)](CHANGELOG.md)
 ![macOS](https://img.shields.io/badge/macOS-15.0%2B-black.svg)
 
 配额岛是一个原生 macOS AI 额度监控 App，使用 SwiftUI 与 AppKit，在刘海区域和桌面面板中展示额度、余额与重置时间。
@@ -23,9 +23,18 @@
 
 ## 下载
 
-当前版本为 **0.1.4**，可从 [GitHub Releases](https://github.com/lbyxunxunnini/quota-island/releases/tag/0.1.4) 下载适用于 Apple Silicon 与 Intel 的安装包。
+已公开发布的版本为 **0.1.5**，可从 [GitHub Releases](https://github.com/lbyxunxunnini/quota-island/releases/tag/0.1.5) 下载适用于 Apple Silicon 与 Intel 的安装包。
 
-本版新增多周期进度圆环选择，并补齐 Command Code 的月度额度、重置时间与真实多周期展示。
+## 应用内更新（从 0.1.5 开始）
+
+首次从旧版本升级需要手动安装。运行期间默认每天检查一次，也可以点击顶部状态栏的配额岛图标，选择「检查更新…」。系统首选语言为中文时显示中文更新说明，其余语言使用英文。确认后由 Sparkle 下载并验证安装包，安装完成后重启应用。更新不会清除本机配置或钥匙串。
+
+### 生成更新包
+
+1. 在两个构建配置中同步提高 `MARKETING_VERSION` 和 `CURRENT_PROJECT_VERSION`，后者必须严格递增。在 `release-notes/` 准备对应版本的 `.zh.html` 和 `.en.html`。
+2. 在持有原签名密钥的 Mac 上运行 `scripts/package-update.sh`。密钥由 Sparkle 保存在登录钥匙串，账户为 `local.aiquotaisland.app`。应安全备份私钥，不要将其提交到仓库。脚本会构建通用版本、校验签名并输出一个新的本地目录，不会发布。
+3. 在 GitHub Releases 创建与版本号完全一致的标签（例如 `0.1.5`），将该目录下的 ZIP、`appcast.xml`、`appcast-zh.xml`、`SHA256SUMS.txt` 一同上传后再设为最新正式版本。不能直接编辑已签名文件。
+4. 发布时核对两份清单均能通过 `releases/latest/download/` 下载，并用上一个支持更新的版本检查升级。Sparkle 签名保护更新内容，本机临时签名不能替代 Developer ID 签名及 Apple 公证。
 
 ## 构建与运行
 
@@ -36,7 +45,7 @@ git clone https://github.com/lbyxunxunnini/quota-island.git
 cd quota-island
 xcodebuild -project AIQuotaIsland.xcodeproj -scheme AIQuotaIsland \
   -configuration Release -derivedDataPath build/Release build
-codesign --force --sign - build/Release/Build/Products/Release/AIQuotaIsland.app
+codesign --verify --strict --deep build/Release/Build/Products/Release/AIQuotaIsland.app
 open build/Release/Build/Products/Release/AIQuotaIsland.app
 ```
 

@@ -1,10 +1,16 @@
 import SwiftUI
 
+final class DesktopDragState: ObservableObject {
+    @Published var isDragging = false
+}
+
 struct QuotaBoardView: View {
     @ObservedObject var coordinator: QuotaCoordinator
     @ObservedObject var settings: AppSettings
     let title: String
     var isExpanded = false
+    let desktopDrag: DesktopDragState
+    @State private var hovering = false
     let onEdit: (UUID) -> Void
     let onSettingsClick: () -> Void
 
@@ -22,6 +28,13 @@ struct QuotaBoardView: View {
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 17).padding(.top, 13).padding(.bottom, 9)
+            .overlay {
+                if !isExpanded {
+                    DragHighlight(state: desktopDrag, hovering: hovering)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
 
             ScrollView {
                 if rows.isEmpty {
@@ -61,11 +74,31 @@ struct QuotaBoardView: View {
         }
         .background(QuotaPalette.backdrop, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(.white.opacity(0.22)))
+        .onHover { if !isExpanded { hovering = $0 } }
     }
 
     private var updatedText: String {
         let dates = settings.visibleProviders.compactMap { coordinator.states[$0.id]?.snapshot?.fetchedAt }
         guard let date = dates.max() else { return "尚未成功" }
         return QuotaFormat.elapsed(date, now: coordinator.now)
+    }
+}
+
+private struct DragHighlight: View {
+    @ObservedObject var state: DesktopDragState
+    let hovering: Bool
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(.white.opacity(state.isDragging ? 0.22 : 0.09))
+                .padding(5)
+            Capsule()
+                .fill(.white.opacity(state.isDragging ? 1 : 0.65))
+                .frame(width: 34, height: 4)
+        }
+        .opacity(hovering || state.isDragging ? 1 : 0)
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .animation(.easeOut(duration: 0.12), value: state.isDragging)
     }
 }

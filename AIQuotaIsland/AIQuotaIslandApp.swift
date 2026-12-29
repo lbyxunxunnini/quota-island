@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Sparkle
 
 struct AIQuotaIslandApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
@@ -16,15 +17,19 @@ struct AIQuotaIslandApp: App {
                         .keyboardShortcut("o", modifiers: .command)
                     Button("显示 / 隐藏桌面面板") { appDelegate.toggleDesktop() }
                         .keyboardShortcut("d", modifiers: .command)
+                    Button("移至当前桌面") { appDelegate.moveDesktopHere() }
                 }
             }
     }
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
+    private let updateLanguage = UpdateLanguage(preferred: Locale.preferredLanguages.first)
+
     private var coordinator: QuotaCoordinator?
     private var windows: WindowCoordinator?
+    private var updater: SPUStandardUpdaterController?
     private var statusItem: NSStatusItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -46,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.windows = windows
         windows.showInitialWindows()
         coordinator.start()
+        updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
         installStatusMenu()
     }
 
@@ -78,9 +84,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         item.button?.image = NSImage(systemSymbolName: "circle.hexagongrid.fill", accessibilityDescription: "AI 额度")
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "显示 / 隐藏桌面面板", action: #selector(toggleDesktop), keyEquivalent: "d"))
+        menu.addItem(NSMenuItem(title: "移至当前桌面", action: #selector(moveDesktopHere), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "打开刘海详情", action: #selector(openExpanded), keyEquivalent: "o"))
         menu.addItem(NSMenuItem(title: "立即刷新", action: #selector(refresh), keyEquivalent: "r"))
         menu.addItem(NSMenuItem(title: "显示设置", action: #selector(showSettings), keyEquivalent: ","))
+        menu.addItem(NSMenuItem(title: updateLanguage.menuTitle, action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "退出", action: #selector(quit), keyEquivalent: "q"))
         for entry in menu.items { entry.target = self }
@@ -88,9 +96,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
+    nonisolated func feedURLString(for updater: SPUUpdater) -> String? {
+        guard let feed = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
+              let url = URL(string: feed) else { return nil }
+        return updateLanguage.feedURL(base: url).absoluteString
+    }
+
+    @objc private func checkForUpdates() { updater?.checkForUpdates(nil) }
     @objc func toggleDesktop() { windows?.toggleDesktop() }
+    @objc func moveDesktopHere() { windows?.moveDesktopHere() }
     @objc func openExpanded() { windows?.openExpanded() }
     @objc private func refresh() { Task { await coordinator?.refreshAll(force: true) } }
     @objc func showSettings() { windows?.showSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
+}
+
+struct UpdateLanguage: Sendable {
+    private let chinese: Bool
+
+    init(preferred: String?) {
+        chinese = Locale(identifier: preferred ?? "en").language.languageCode?.identifier == "zh"
+    }
+
+    var menuTitle: String { chinese ? "检查更新…" : "Check for Updates…" }
+
+    func feedURL(base: URL) -> URL {
+        chinese ? base.deletingLastPathComponent().appendingPathComponent("appcast-zh.xml") : base
+    }
 }
